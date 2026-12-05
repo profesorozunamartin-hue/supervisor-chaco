@@ -11,7 +11,7 @@ const date = v=>typeof v==='string'&&Number.isFinite(Date.parse(v))?new Date(v).
 const short = x=>String(x??'').slice(0,250);
 async function read(url, fetcher){
   try {
-    const r=await fetcher(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000),redirect:'error',cache:'no-store'});
+    const r=await fetcher(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000),redirect:'manual',cache:'no-store'});
     if(!r.ok)throw Error('HTTP '+r.status);
     if(Number(r.headers.get('content-length'))>8_000_000)throw Error('Respuesta demasiado grande');
     const s=await r.text();if(s.length>8_000_000)throw Error('Respuesta demasiado grande');
