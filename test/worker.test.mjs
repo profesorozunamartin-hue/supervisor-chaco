@@ -1,0 +1,14 @@
+import test from 'node:test';import assert from 'node:assert/strict';import worker,{inspect,compare,SYSTEMS} from '../src/worker.mjs';
+const NOW=Date.parse('2026-12-05T14:00:00Z');
+const catalog={schema_version:1,items:[{id:'1',title:'Estudio',url:'https://example.org'}]};
+const status={schema_version:1,checked_at:new Date(NOW).toISOString(),sources:[{source:'A',status:'ok'}]};
+const fetcher=(c,s)=>async url=>Response.json(url.includes('status.json')||url.includes('/health')?s:c);
+test('catálogo MOP y estado válidos',async()=>{const x=await inspect('MOP',fetcher(catalog,status),NOW);assert.equal(x.state,'ok');assert.equal(x.record_count,1);});
+test('conector fallido y control antiguo',async()=>{const x=await inspect('BEPP',fetcher(catalog,{...status,checked_at:'2026-11-01T00:00:00Z',sources:[{source:'B',status:'error'}]}),NOW);assert.equal(x.state,'partial');assert.equal(x.freshness,'stale');assert.ok(x.alerts.some(a=>a.code==='connectors_degraded'));});
+test('catálogo no disponible',async()=>{const x=await inspect('MOP',async()=>new Response('fail',{status:502}),NOW);assert.equal(x.state,'error');assert.equal(x.record_count,null);});
+test('OPGC confirma D1 sin inferir cantidad total',async()=>{const x=await inspect('OPGC',fetcher(catalog,{ok:true,database:true}),NOW);assert.equal(x.state,'partial');assert.equal(x.record_count,null);assert.equal(x.sample_count,1);assert.equal(x.freshness,'unknown');});
+test('OPGC D1 no confirmada',async()=>{const x=await inspect('OPGC',fetcher(catalog,{ok:true,database:false}),NOW);assert.equal(x.state,'error');});
+test('SIO valor inválido',async()=>{const x=await inspect('SIO',fetcher(catalog,status),NOW);assert.equal(x.malformed_count,1);assert.equal(x.state,'partial');});
+test('descenso no demuestra pérdida de datos',()=>{const x=compare({record_count:75,state:'ok',alerts:[]},{record_count:100});assert.equal(x.state,'partial');assert.equal(x.alerts[0].code,'count_drop');});
+test('ejecución manual protegida',async()=>{const r=await worker.fetch(new Request('https://example.org/api/run',{method:'POST'}),{});assert.equal(r.status,401);});
+test('los cuatro catálogos están configurados',()=>assert.deepEqual(Object.keys(SYSTEMS),['OPGC','MOP','SIO','BEPP']));
