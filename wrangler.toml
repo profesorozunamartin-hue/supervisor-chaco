@@ -1,0 +1,12 @@
+name = "supervisor-chaco"
+main = "src/worker.mjs"
+compatibility_date = "2026-11-01"
+[triggers]
+crons = ["*/30 * * * *"]
+[vars]
+STALE_HOURS = "48"
+# Replace with the ID of the new independent database before deploying.
+[[d1_databases]]
+binding = "DB"
+database_name = "supervisor-chaco-db"
+database_id = "REEMPLAZAR_CON_ID_D1"
