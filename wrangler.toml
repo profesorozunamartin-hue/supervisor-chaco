@@ -9,4 +9,4 @@ STALE_HOURS = "48"
 [[d1_databases]]
 binding = "DB"
 database_name = "supervisor-chaco-db"
-database_id = "REEMPLAZAR_CON_ID_D1"
+database_id = "6ec4f50c-ead7-4aa3-9a7d-462ca58eccc0"
